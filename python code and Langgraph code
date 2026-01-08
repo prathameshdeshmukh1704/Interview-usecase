@@ -1,0 +1,40 @@
+##python code ##
+L1=[0,4,2,1,0,8,9]
+L2=sorted([x for x in L1 if x!=0])+[x for x in L1 if x==0]
+print(L2)
+
+##Langgraph code##
+
+from langgraph.graph import StateGraph, END
+from typing import TypedDict
+
+class State(TypedDict):
+    query: str
+    answer: int | str
+def calculator_tool(query: str):
+    nums = [int(x) for x in query if x.isdigit()]
+    return sum(nums)
+def qna_tool(query: str):
+    return f"what is {query} brief about query"
+def calculator_node(state: State):
+    return {"answer": calculator_tool(state["query"])}
+def qna_node(state: State):
+    return {"answer": qna_tool(state["query"])}
+def router(state: State):
+    if state["query"].startswith("what is"):
+        return "qna"
+    return "calculator"
+graph = StateGraph(State)
+graph.add_node("calculator", calculator_node)
+graph.add_node("qna", qna_node)
+
+graph.set_conditional_entry_point(
+    router,
+    {"calculator": "calculator", "qna": "qna"}
+)
+graph.add_edge("calculator", END)
+graph.add_edge("qna", END)
+app = graph.compile()
+
+result = app.invoke({"query": "2+2"})
+print(result["answer"])
